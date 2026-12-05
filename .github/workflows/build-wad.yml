@@ -1,0 +1,32 @@
+name: Build WAD (Iris edition)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install SDK and NDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1'
+      - name: Clone actual Iris source and merge WAD overlay
+        run: python3 merge.py iris_android
+      - name: Build Android APK
+        working-directory: iris_android
+        run: bash gradlew --no-daemon :app:assembleDebug
+      - name: Upload APK and exact upstream revision
+        uses: actions/upload-artifact@v4
+        with:
+          name: WAD-Iris-arm64
+          path: |
+            iris_android/app/build/outputs/apk/debug/app-debug.apk
+            iris_android/WAD-UPSTREAM.txt
+          if-no-files-found: error
